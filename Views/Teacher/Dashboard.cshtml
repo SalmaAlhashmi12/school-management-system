@@ -1,0 +1,168 @@
+@model List<Course>
+@{
+    ViewData["Title"] = "Teacher Dashboard";
+}
+
+<div class="row">
+    <div class="col-12">
+        <h2>Welcome, @ViewBag.CurrentUserName!</h2>
+        <p class="text-muted">Teacher Dashboard</p>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h5 class="card-title">Total Courses</h5>
+                <h3>@ViewBag.TotalCourses</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h5 class="card-title">Total Students</h5>
+                <h3>@ViewBag.TotalStudents</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <h5 class="card-title">Published Quizzes</h5>
+                <h3>@ViewBag.UpcomingQuizzes</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">My Quizzes</h5>
+            </div>
+            <div class="card-body">
+                @{
+                    var allQuizzes = ViewBag.AllQuizzes as List<Quiz>;
+                }
+                @if (allQuizzes != null && allQuizzes.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Quiz Title</th>
+                                    <th>Course</th>
+                                    <th>Duration</th>
+                                    <th>Questions</th>
+                                    <th>Status</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var quiz in allQuizzes)
+                                {
+                                    var course = Model.FirstOrDefault(c => c.Id == quiz.CourseId);
+                                    <tr>
+                                        <td>@quiz.Title</td>
+                                        <td>@course?.CourseName</td>
+                                        <td>@quiz.Duration min</td>
+                                        <td>@quiz.Questions.Count</td>
+                                        <td>
+                                            @if (quiz.IsPublished)
+                                            {
+                                                <span class="badge bg-success">Published</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-warning">Draft</span>
+                                            }
+                                        </td>
+                                        <td>@quiz.CreatedAt.ToString("MMM dd, yyyy")</td>
+                                        <td>
+                                            <div class="btn-group" role="group">
+                                                <a asp-controller="Quiz" asp-action="Edit" asp-route-id="@quiz.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                                                @if (!quiz.IsPublished)
+                                                {
+                                                    <form asp-controller="Quiz" asp-action="Publish" asp-route-id="@quiz.Id" method="post" class="d-inline">
+                                                        @Html.AntiForgeryToken()
+                                                        <button type="submit" class="btn btn-sm btn-outline-success">Publish</button>
+                                                    </form>
+                                                }
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <p class="text-muted">No quizzes created yet.</p>
+                        <p class="text-muted">Create a course first, then add quizzes to it.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">My Courses</h5>
+                <a asp-controller="Course" asp-action="Create" class="btn btn-primary btn-sm">Create New Course</a>
+            </div>
+            <div class="card-body">
+                @if (Model.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Course Name</th>
+                                    <th>Description</th>
+                                    <th>Students</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var course in Model)
+                                {
+                                    <tr>
+                                        <td>@course.CourseName</td>
+                                        <td>@course.Description</td>
+                                        <td>@course.StudentIds.Count</td>
+                                        <td>@course.CreatedAt.ToString("MMM dd, yyyy")</td>
+                                        <td>
+                                            <div class="btn-group" role="group">
+                                                <a asp-controller="Course" asp-action="Edit" asp-route-id="@course.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                                                <a asp-controller="Teacher" asp-action="Attendance" asp-route-courseId="@course.Id" class="btn btn-sm btn-outline-success">Mark Attendance</a>
+                                                <a asp-controller="Teacher" asp-action="ViewAttendance" asp-route-courseId="@course.Id" class="btn btn-sm btn-outline-info">View Attendance</a>
+                                                <a asp-controller="Quiz" asp-action="Create" asp-route-courseId="@course.Id" class="btn btn-sm btn-outline-warning">Create Quiz</a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <p class="text-muted">No courses created yet.</p>
+                        <a asp-controller="Course" asp-action="Create" class="btn btn-primary">Create Your First Course</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

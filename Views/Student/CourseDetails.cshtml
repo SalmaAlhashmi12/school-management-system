@@ -1,0 +1,141 @@
+@model Course
+@{
+    ViewData["Title"] = "Course Details";
+    var quizzes = ViewBag.Quizzes as List<Quiz>;
+    var attemptedQuizIds = ViewBag.AttemptedQuizIds as List<string>;
+    var attendance = ViewBag.Attendance as List<Attendance>;
+}
+
+<div class="row">
+    <div class="col-12">
+        <h2>@Model.CourseName</h2>
+        <p class="text-muted">@Model.Description</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Available Quizzes</h5>
+            </div>
+            <div class="card-body">
+                @if (quizzes.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Quiz Title</th>
+                                    <th>Duration</th>
+                                    <th>Questions</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var quiz in quizzes)
+                                {
+                                    var isAttempted = attemptedQuizIds.Contains(quiz.Id);
+                                    <tr>
+                                        <td>@quiz.Title</td>
+                                        <td>@quiz.Duration minutes</td>
+                                        <td>@quiz.Questions.Count</td>
+                                        <td>
+                                            @if (isAttempted)
+                                            {
+                                                <span class="badge bg-success">Completed</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-warning">Pending</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (!isAttempted)
+                                            {
+                                                <a asp-controller="Quiz" asp-action="Attempt" asp-route-id="@quiz.Id" class="btn btn-sm btn-primary">Start Quiz</a>
+                                            }
+                                            else
+                                            {
+                                                var quizAttempts = ViewBag.QuizAttempts as List<QuizAttempt>;
+                                                var attempt = quizAttempts?.FirstOrDefault(qa => qa.QuizId == quiz.Id);
+                                                
+                                                <div class="d-flex gap-2 align-items-center">
+                                                    <span class="text-success">✓ Completed</span>
+                                                    @if (attempt != null)
+                                                    {
+                                                        <a asp-controller="Quiz" asp-action="Results" asp-route-attemptId="@attempt.Id" class="btn btn-sm btn-outline-info">View Results</a>
+                                                    }
+                                                </div>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted">No quizzes available for this course yet.</p>
+                }
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">My Attendance</h5>
+            </div>
+            <div class="card-body">
+                @if (attendance.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var record in attendance.Take(10))
+                                {
+                                    <tr>
+                                        <td>@record.Date.ToString("MMM dd")</td>
+                                        <td>
+                                            @if (record.Status == "Present")
+                                            {
+                                                <span class="badge bg-success">Present</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger">Absent</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    @if (attendance.Count > 10)
+                    {
+                        <p class="text-muted small">Showing last 10 records</p>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted">No attendance records yet.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-12">
+        <a asp-controller="Student" asp-action="Dashboard" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+</div>

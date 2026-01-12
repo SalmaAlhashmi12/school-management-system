@@ -1,0 +1,160 @@
+@{
+    ViewData["Title"] = "View Attendance";
+    var course = ViewBag.Course as Course;
+    var students = ViewBag.Students as List<User>;
+    var attendanceByDate = ViewBag.AttendanceByDate as Dictionary<DateTime, List<Attendance>>;
+}
+
+<div class="row">
+    <div class="col-12">
+        <h2>Attendance Report</h2>
+        <p class="text-muted">Course: @course.CourseName</p>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="d-flex gap-2">
+            <a asp-controller="Teacher" asp-action="Attendance" asp-route-courseId="@course.Id" class="btn btn-primary">Mark Today's Attendance</a>
+            <a asp-controller="Teacher" asp-action="ExportAttendance" asp-route-courseId="@course.Id" class="btn btn-success">
+                <i class="fas fa-download"></i> Export to Excel
+            </a>
+            <a asp-controller="Teacher" asp-action="Dashboard" class="btn btn-secondary">Back to Dashboard</a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Attendance Summary</h5>
+            </div>
+            <div class="card-body">
+                @if (attendanceByDate != null && attendanceByDate.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Student Name</th>
+                                    <th>Email</th>
+                                    @foreach (var dateGroup in attendanceByDate.Take(10))
+                                    {
+                                        <th class="text-center">@dateGroup.Key.ToString("MMM dd")</th>
+                                    }
+                                    <th class="text-center">Present Days</th>
+                                    <th class="text-center">Attendance %</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var student in students)
+                                {
+                                    var studentAttendance = attendanceByDate.SelectMany(d => d.Value).Where(a => a.StudentId == student.Id).ToList();
+                                    var presentDays = studentAttendance.Count(a => a.Status == "Present");
+                                    var totalDays = studentAttendance.Count;
+                                    var attendancePercentage = totalDays > 0 ? (presentDays * 100.0 / totalDays) : 0;
+
+                                    <tr>
+                                        <td><strong>@student.Name</strong></td>
+                                        <td>@student.Email</td>
+                                        @foreach (var dateGroup in attendanceByDate.Take(10))
+                                        {
+                                            var dayAttendance = dateGroup.Value.FirstOrDefault(a => a.StudentId == student.Id);
+                                            <td class="text-center">
+                                                @if (dayAttendance != null)
+                                                {
+                                                    @if (dayAttendance.Status == "Present")
+                                                    {
+                                                        <span class="badge bg-success">P</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-danger">A</span>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">-</span>
+                                                }
+                                            </td>
+                                        }
+                                        <td class="text-center"><strong>@presentDays/@totalDays</strong></td>
+                                        <td class="text-center">
+                                            @{
+                                                var badgeClass = attendancePercentage >= 80 ? "bg-success" : attendancePercentage >= 60 ? "bg-warning" : "bg-danger";
+                                            }
+                                            <span class="badge @badgeClass">@attendancePercentage.ToString("F1")%</span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (attendanceByDate.Count > 10)
+                    {
+                        <div class="alert alert-info mt-3">
+                            <i class="fas fa-info-circle"></i> Showing last 10 attendance dates. Export to Excel to see complete records.
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No Attendance Records</h5>
+                        <p class="text-muted">No attendance has been marked for this course yet.</p>
+                        <a asp-controller="Teacher" asp-action="Attendance" asp-route-courseId="@course.Id" class="btn btn-primary">Mark First Attendance</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (attendanceByDate != null && attendanceByDate.Any())
+{
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Attendance Statistics</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <h4 class="text-primary">@students.Count</h4>
+                                <p class="text-muted">Total Students</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <h4 class="text-info">@attendanceByDate.Count</h4>
+                                <p class="text-muted">Days Recorded</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                @{
+                                    var allRecords = attendanceByDate.SelectMany(d => d.Value).ToList();
+                                    var totalPresent = allRecords.Count(a => a.Status == "Present");
+                                    var overallPercentage = allRecords.Any() ? (totalPresent * 100.0 / allRecords.Count) : 0;
+                                }
+                                <h4 class="text-success">@overallPercentage.ToString("F1")%</h4>
+                                <p class="text-muted">Overall Attendance</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <h4 class="text-warning">@(attendanceByDate.ContainsKey(DateTime.Today) ? "✓" : "✗")</h4>
+                                <p class="text-muted">Today's Status</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}

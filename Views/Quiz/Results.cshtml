@@ -1,0 +1,202 @@
+@{
+    ViewData["Title"] = "Quiz Results";
+    var quiz = ViewBag.Quiz as Quiz;
+    var course = ViewBag.Course as Course;
+    var attempt = ViewBag.Attempt as QuizAttempt;
+    var detailedResults = ViewBag.DetailedResults as List<QuestionResult>;
+    var percentage = (double)ViewBag.Percentage;
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="text-center mb-4">
+            <h2>🎉 Quiz Completed!</h2>
+            <p class="text-muted">@course.CourseName - @quiz.Title</p>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-0 shadow">
+            <div class="card-body text-center">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            @{
+                                var scoreClass = percentage >= 80 ? "text-success" : percentage >= 60 ? "text-warning" : "text-danger";
+                                var scoreIcon = percentage >= 80 ? "fas fa-trophy" : percentage >= 60 ? "fas fa-medal" : "fas fa-times-circle";
+                            }
+                            <i class="@scoreIcon fa-3x @scoreClass mb-2"></i>
+                            <h3 class="@scoreClass">@attempt.Score/@quiz.Questions.Count</h3>
+                            <p class="text-muted">Your Score</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <i class="fas fa-percentage fa-3x @scoreClass mb-2"></i>
+                            <h3 class="@scoreClass">@percentage.ToString("F1")%</h3>
+                            <p class="text-muted">Percentage</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <i class="fas fa-clock fa-3x text-info mb-2"></i>
+                            <h3 class="text-info">@quiz.Duration min</h3>
+                            <p class="text-muted">Time Allowed</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <i class="fas fa-calendar fa-3x text-primary mb-2"></i>
+                            <h3 class="text-primary">@attempt.CompletedAt?.ToString("MMM dd")</h3>
+                            <p class="text-muted">Completed</p>
+                        </div>
+                    </div>
+                </div>
+                
+                @if (percentage >= 80)
+                {
+                    <div class="alert alert-success mt-3">
+                        <i class="fas fa-star"></i> <strong>Excellent!</strong> You scored above 80%. Great job!
+                    </div>
+                }
+                else if (percentage >= 60)
+                {
+                    <div class="alert alert-warning mt-3">
+                        <i class="fas fa-thumbs-up"></i> <strong>Good work!</strong> You passed with @percentage.ToString("F1")%.
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-info mt-3">
+                        <i class="fas fa-book"></i> <strong>Keep studying!</strong> Review the material and try to improve next time.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Detailed Results</h5>
+                <span class="badge bg-primary">@detailedResults.Count(r => r.IsCorrect) correct out of @detailedResults.Count</span>
+            </div>
+            <div class="card-body">
+                @for (int i = 0; i < detailedResults.Count; i++)
+                {
+                    var result = detailedResults[i];
+                    <div class="question-result mb-4 p-3 border rounded @(result.IsCorrect ? "border-success bg-light-success" : "border-danger bg-light-danger")">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h6 class="mb-0">Question @(i + 1)</h6>
+                            @if (result.IsCorrect)
+                            {
+                                <span class="badge bg-success"><i class="fas fa-check"></i> Correct</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger"><i class="fas fa-times"></i> Incorrect</span>
+                            }
+                        </div>
+                        
+                        <p class="fw-bold mb-3">@result.Question.Text</p>
+                        
+                        <div class="answers">
+                            @foreach (var answer in result.Question.Answers)
+                            {
+                                var isStudentAnswer = result.StudentAnswer?.Id == answer.Id;
+                                var isCorrectAnswer = answer.IsCorrect;
+                                
+                                <div class="answer-option mb-2 p-2 rounded @GetAnswerClass(isStudentAnswer, isCorrectAnswer)">
+                                    <div class="d-flex align-items-center">
+                                        @if (isCorrectAnswer)
+                                        {
+                                            <i class="fas fa-check-circle text-success me-2"></i>
+                                        }
+                                        else if (isStudentAnswer && !isCorrectAnswer)
+                                        {
+                                            <i class="fas fa-times-circle text-danger me-2"></i>
+                                        }
+                                        else
+                                        {
+                                            <i class="far fa-circle text-muted me-2"></i>
+                                        }
+                                        
+                                        <span class="@(isCorrectAnswer ? "fw-bold" : "")">@answer.Text</span>
+                                        
+                                        @if (isStudentAnswer && !isCorrectAnswer)
+                                        {
+                                            <span class="badge bg-danger ms-2">Your Answer</span>
+                                        }
+                                        else if (isCorrectAnswer)
+                                        {
+                                            <span class="badge bg-success ms-2">Correct Answer</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        
+                        @if (!result.IsCorrect)
+                        {
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    <i class="fas fa-lightbulb"></i> 
+                                    The correct answer was: <strong>@result.CorrectAnswer?.Text</strong>
+                                </small>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12 text-center">
+        <a asp-controller="Student" asp-action="CourseDetails" asp-route-id="@course.Id" class="btn btn-primary btn-lg">
+            <i class="fas fa-arrow-left"></i> Back to Course
+        </a>
+        <a asp-controller="Student" asp-action="Dashboard" class="btn btn-outline-secondary btn-lg ms-2">
+            <i class="fas fa-home"></i> Dashboard
+        </a>
+    </div>
+</div>
+
+@functions {
+    string GetAnswerClass(bool isStudentAnswer, bool isCorrectAnswer)
+    {
+        if (isCorrectAnswer)
+            return "bg-success bg-opacity-10 border border-success";
+        else if (isStudentAnswer && !isCorrectAnswer)
+            return "bg-danger bg-opacity-10 border border-danger";
+        else
+            return "bg-light";
+    }
+}
+
+<style>
+    .bg-light-success {
+        background-color: rgba(25, 135, 84, 0.1) !important;
+    }
+    
+    .bg-light-danger {
+        background-color: rgba(220, 53, 69, 0.1) !important;
+    }
+    
+    .question-result {
+        transition: all 0.3s ease;
+    }
+    
+    .answer-option {
+        transition: all 0.2s ease;
+    }
+    
+    .answer-option:hover {
+        transform: translateX(5px);
+    }
+</style>
